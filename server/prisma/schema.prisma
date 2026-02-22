@@ -1,0 +1,164 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String    @id @default(cuid())
+  email        String    @unique
+  passwordHash String?   // null when using only OAuth
+  username     String?   @unique // lowercase, for URL: /user/username
+  name         String?   // display name (optional)
+  avatarUrl    String?
+  isPremium    Boolean   @default(false)
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  accounts Account[]
+  spots    Spot[]
+  likes    Like[]
+  userAchievements UserAchievement[]
+  following  Follow[] @relation("FollowingRelation")
+  followers  Follow[] @relation("FollowersRelation")
+  dreamGarageSlots DreamGarageSlot[]
+}
+
+model Follow {
+  id          String   @id @default(cuid())
+  followerId  String
+  followingId String
+  createdAt   DateTime @default(now())
+
+  follower  User @relation("FollowingRelation", fields: [followerId], references: [id], onDelete: Cascade)
+  following User @relation("FollowersRelation", fields: [followingId], references: [id], onDelete: Cascade)
+
+  @@unique([followerId, followingId])
+  @@index([followerId])
+  @@index([followingId])
+}
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String
+  provider          String  // "google" | "apple"
+  providerAccountId String
+  createdAt         DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@index([userId])
+}
+
+model Brand {
+  id        String   @id @default(cuid())
+  slug      String   @unique
+  nameNl    String
+  nameEn    String
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  models Model[]
+}
+
+model Model {
+  id        String   @id @default(cuid())
+  brandId   String
+  slug      String
+  nameNl    String
+  nameEn    String
+  bodyType  String?  // sedan, suv, hatchback, wagon, coupe, cabrio, etc.
+  sortOrder Int      @default(0)
+  createdAt DateTime @default(now())
+
+  brand Brand  @relation(fields: [brandId], references: [id], onDelete: Cascade)
+  spots Spot[]
+
+  @@unique([brandId, slug])
+  @@index([brandId])
+}
+
+model Spot {
+  id              String   @id @default(cuid())
+  userId          String
+  modelId         String
+  photoPath       String
+  year            Int?     // build year of the car
+  location        String?
+  latitude        Float?
+  longitude       Float?
+  hasWrapStickers Boolean  @default(false)
+  color           String?
+  bodyType        String?  // override if different from model default
+  dateSpotted     DateTime @default(now())
+  notes           String?  @db.Text
+  isFeatured      Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  user   User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  model  Model @relation(fields: [modelId], references: [id], onDelete: Restrict)
+  likes  Like[]
+  dreamGarageSlots DreamGarageSlot[]
+
+  @@index([userId])
+  @@index([modelId])
+  @@index([userId, isFeatured])
+}
+
+model DreamGarageSlot {
+  id     String  @id @default(cuid())
+  userId String
+  slot   Int     // 1-6
+  spotId String? // null = empty slot
+
+  user User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  spot Spot? @relation(fields: [spotId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, slot])
+  @@index([userId])
+}
+
+model Like {
+  id        String   @id @default(cuid())
+  spotId    String
+  userId    String
+  createdAt DateTime @default(now())
+
+  spot Spot @relation(fields: [spotId], references: [id], onDelete: Cascade)
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([spotId, userId])
+  @@index([spotId])
+  @@index([userId])
+}
+
+model Achievement {
+  id           String   @id @default(cuid())
+  key          String   @unique
+  nameNl       String
+  nameEn       String
+  descriptionNl String? @db.Text
+  descriptionEn String? @db.Text
+  icon         String?
+  sortOrder    Int      @default(0)
+  createdAt    DateTime @default(now())
+
+  userAchievements UserAchievement[]
+}
+
+model UserAchievement {
+  id            String   @id @default(cuid())
+  userId        String
+  achievementId String
+  unlockedAt    DateTime @default(now())
+
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  achievement Achievement @relation(fields: [achievementId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, achievementId])
+  @@index([userId])
+}
