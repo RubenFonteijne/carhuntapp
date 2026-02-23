@@ -38,7 +38,7 @@ export async function api<T>(path: string, options: ApiOptions = {}): Promise<T>
   return res.json();
 }
 
-export type User = { id: string; email: string; username: string | null; name: string | null; avatarUrl: string | null; isPremium: boolean };
+export type User = { id: string; email: string; username: string | null; name: string | null; avatarUrl: string | null; isPremium: boolean; role?: string };
 
 export const authApi = {
   register: (email: string, password: string, username: string) =>
@@ -145,9 +145,11 @@ export const adsApi = {
   getUrls: () => api<{ urls: string[] }>("/api/ads"),
 };
 
+export type ProfileUser = User & { monthlyWinsFirst?: number; monthlyWinsSecond?: number; monthlyWinsThird?: number };
+
 export const profileApi = {
   get: () =>
-    api<{ user: User; totalSpots: number; followerCount: number; followingCount: number; featuredSpots: Spot[] }>("/api/profile"),
+    api<{ user: ProfileUser; totalSpots: number; followerCount: number; followingCount: number; featuredSpots: Spot[] }>("/api/profile"),
   update: (data: { username?: string; name?: string; email?: string; avatarUrl?: string; currentPassword?: string; newPassword?: string }) =>
     api<User>("/api/profile", { method: "PATCH", body: data }),
   uploadAvatar: (formData: FormData) =>
@@ -174,7 +176,57 @@ export const achievementsApi = {
   reset: () => api<{ ok: boolean }>("/api/achievements/reset", { method: "POST" }),
 };
 
-export type UserBasic = { id: string; username: string | null; name: string | null; avatarUrl: string | null };
+export type UserBasic = {
+  id: string;
+  username: string | null;
+  name: string | null;
+  avatarUrl: string | null;
+  monthlyWinsFirst?: number;
+  monthlyWinsSecond?: number;
+  monthlyWinsThird?: number;
+};
+
+export type ChallengeListItem = {
+  id: string;
+  month: string;
+  status: string;
+  model: { id: string; nameNl: string; nameEn: string; brand: { id: string; slug: string; nameNl: string; nameEn: string } };
+  submissionCount: number;
+  isCurrent: boolean;
+};
+
+export type ChallengeLeaderboardEntry = {
+  id: string;
+  spotId: string;
+  voteCount: number;
+  spot: { id: string; photoPath: string; year: number | null; location: string | null };
+  user: { id: string; username: string | null; name: string | null; avatarUrl: string | null };
+  createdAt: string;
+};
+
+export type ChallengeDetail = {
+  id: string;
+  month: string;
+  status: string;
+  closedAt: string | null;
+  model: { id: string; nameNl: string; nameEn: string; brand: { id: string; slug: string; nameNl: string; nameEn: string } };
+  leaderboard: ChallengeLeaderboardEntry[];
+  top3Results: { rank: number; user: { id: string; username: string | null; name: string | null; avatarUrl: string | null } }[];
+  mySubmission: { id: string; spotId: string; spot: Spot } | null;
+  myVoteSubmissionId: string | null;
+};
+
+export const challengesApi = {
+  list: () => api<{ challenges: ChallengeListItem[] }>("/api/challenges"),
+  get: (id: string) => api<ChallengeDetail>(`/api/challenges/${id}`),
+  create: (data: { modelId: string; month?: string }) =>
+    api<{ id: string; month: string; status: string; model: { id: string; nameNl: string; nameEn: string; brand: { nameNl: string; nameEn: string } } }>("/api/challenges", { method: "POST", body: data }),
+  submit: (challengeId: string, spotId: string) =>
+    api<{ submission: { id: string; spotId: string; spot: Spot } }>(`/api/challenges/${challengeId}/submit`, { method: "POST", body: { spotId } }),
+  removeSubmit: (challengeId: string) => api<void>(`/api/challenges/${challengeId}/submit`, { method: "DELETE" }),
+  vote: (challengeId: string, submissionId: string) =>
+    api<{ submissionId: string }>(`/api/challenges/${challengeId}/vote`, { method: "POST", body: { submissionId } }),
+};
 
 export const friendsApi = {
   list: () => api<UserBasic[]>("/api/friends"),
@@ -188,7 +240,7 @@ export const usersApi = {
   search: (q: string) => api<UserBasic[]>("/api/users/search?q=" + encodeURIComponent(q)),
   getProfile: (username: string) =>
     api<{
-      user: UserBasic;
+      user: UserBasic & { monthlyWinsFirst?: number; monthlyWinsSecond?: number; monthlyWinsThird?: number };
       totalSpots: number;
       followerCount: number;
       followingCount: number;

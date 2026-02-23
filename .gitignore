@@ -12,6 +12,10 @@ node_modules/
 dist/
 build/
 client/dist/
+server/prisma/seed.js
+
+# Uploads (lokaal / container)
+server/uploads/
 
 # Logs & misc
 *.log

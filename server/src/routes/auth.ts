@@ -35,6 +35,12 @@ authRouter.post("/register", async (req, res) => {
     res.status(409).json({ error: "Username is already taken" });
     return;
   }
+  const maxAccounts = Math.max(0, Number(process.env.MAX_ACCOUNTS) || 500);
+  const userCount = await prisma.user.count();
+  if (userCount >= maxAccounts) {
+    res.status(503).json({ error: "registration_full" });
+    return;
+  }
   const passwordHash = await bcrypt.hash(password, 10);
   const user = await prisma.user.create({
     data: {
@@ -46,7 +52,7 @@ authRouter.post("/register", async (req, res) => {
   const token = signToken({ userId: user.id, email: user.email });
   res.status(201).json({
     token,
-    user: { id: user.id, email: user.email, username: user.username, name: user.name, avatarUrl: user.avatarUrl, isPremium: user.isPremium },
+    user: { id: user.id, email: user.email, username: user.username, name: user.name, avatarUrl: user.avatarUrl, isPremium: user.isPremium, role: user.role },
   });
 });
 
@@ -74,7 +80,7 @@ authRouter.post("/login", async (req, res) => {
     const token = signToken({ userId: user.id, email: user.email });
     res.json({
       token,
-      user: { id: user.id, email: user.email, username: user.username, name: user.name, avatarUrl: user.avatarUrl, isPremium: user.isPremium },
+      user: { id: user.id, email: user.email, username: user.username, name: user.name, avatarUrl: user.avatarUrl, isPremium: user.isPremium, role: user.role },
     });
   } catch (err) {
     console.error("Login error:", err);
@@ -85,7 +91,7 @@ authRouter.post("/login", async (req, res) => {
 authRouter.get("/me", requireAuth, async (req: AuthRequest, res) => {
   const user = await prisma.user.findUnique({
     where: { id: req.userId },
-    select: { id: true, email: true, username: true, name: true, avatarUrl: true, isPremium: true },
+    select: { id: true, email: true, username: true, name: true, avatarUrl: true, isPremium: true, role: true },
   });
   if (!user) {
     res.status(404).json({ error: "User not found" });

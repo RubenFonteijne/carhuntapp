@@ -10,7 +10,7 @@ const MAX_SIZE_1080P = 1920; // longest side max 1920px (1080p)
 const JPEG_QUALITY = 0.88;
 
 function resizeImageTo1080p(file: File): Promise<File> {
-  return new Promise((resolve, reject) => {
+  return new Promise((resolve, _reject) => {
     if (!file.type.startsWith("image/")) {
       resolve(file);
       return;

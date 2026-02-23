@@ -16,6 +16,8 @@ import { achievementsRouter } from "./routes/achievements.js";
 import { friendsRouter } from "./routes/friends.js";
 import { usersRouter } from "./routes/users.js";
 import { feedRouter } from "./routes/feed.js";
+import { challengesRouter } from "./routes/challenges.js";
+import { cronRouter } from "./routes/cron.js";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const uploadDir = path.resolve(process.env.UPLOAD_DIR ?? path.join(__dirname, "..", "uploads"));
@@ -74,8 +76,23 @@ app.use("/api/achievements", achievementsRouter);
 app.use("/api/friends", friendsRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/feed", feedRouter);
+app.use("/api/challenges", challengesRouter);
+app.use("/api/cron", cronRouter);
 
 app.get("/api/health", (_req, res) => res.json({ ok: true }));
+
+// In production (Docker): serve built client for SPA
+const clientDist = path.resolve(process.env.CLIENT_DIST ?? path.join(__dirname, "..", "client-dist"));
+if (process.env.NODE_ENV === "production" && fs.existsSync(clientDist)) {
+  app.use(express.static(clientDist));
+  app.get("*", (req, res) => {
+    if (!req.path.startsWith("/api") && !req.path.startsWith("/uploads") && !req.path.startsWith("/ads")) {
+      res.sendFile(path.join(clientDist, "index.html"));
+    } else {
+      res.status(404).end();
+    }
+  });
+}
 
 const PORT = Number(process.env.PORT) || 3001;
 app.listen(PORT, () => console.log(`Server running on http://localhost:${PORT}`));

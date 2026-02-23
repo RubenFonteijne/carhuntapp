@@ -33,6 +33,11 @@ if (googleEnabled) {
               });
             }
           } else {
+            const maxAccounts = Math.max(0, Number(process.env.MAX_ACCOUNTS) || 500);
+            const userCount = await prisma.user.count();
+            if (userCount >= maxAccounts) {
+              return done(new Error("registration_full"), undefined);
+            }
             user = await prisma.user.create({
               data: {
                 email: email.toLowerCase(),
@@ -61,19 +66,24 @@ if (googleEnabled) {
     "/",
     passport.authenticate("google", { scope: ["profile", "email"], session: false })
   );
-  googleAuthRouter.get(
-    "/callback",
-    passport.authenticate("google", { session: false, failureRedirect: `${frontendUrl}/login?error=google` }),
-    (req: Request & { user?: { id: string; email: string } }, res) => {
-      const user = req.user;
+  googleAuthRouter.get("/callback", (req: Request, res, next) => {
+    passport.authenticate("google", { session: false }, (err: Error | null, user?: { id: string; email: string }) => {
+      if (err?.message === "registration_full") {
+        res.redirect(`${frontendUrl}/login?error=registration_full`);
+        return;
+      }
+      if (err) {
+        res.redirect(`${frontendUrl}/login?error=google`);
+        return;
+      }
       if (!user) {
         res.redirect(`${frontendUrl}/login?error=unknown`);
         return;
       }
       const token = signToken({ userId: user.id, email: user.email });
       res.redirect(`${frontendUrl}/auth/callback?token=${encodeURIComponent(token)}`);
-    }
-  );
+    })(req, res, next);
+  });
 } else {
   googleAuthRouter.get("/", (_req, res) => res.status(503).json({ error: "Google login not configured" }));
   googleAuthRouter.get("/callback", (_req, res) => res.redirect(`${frontendUrl}/login?error=google-disabled`));

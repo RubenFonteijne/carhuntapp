@@ -71,11 +71,41 @@ input, select, textarea {
   font-weight: 600;
 }
 
+@keyframes loading-spin {
+  to { transform: rotate(360deg); }
+}
+
+.loading-spinner-circle {
+  width: 40px;
+  height: 40px;
+  border: 3px solid rgba(255,255,255,0.2);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: loading-spin 0.8s linear infinite;
+}
+
 .card {
   background: var(--bg-card);
   border-radius: var(--radius);
   padding: 16px;
   margin-bottom: 12px;
+}
+
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 16px;
+}
+
+.modal-content {
+  margin: 0;
+  max-height: 90vh;
+  overflow-y: auto;
 }
 
 .btn {
@@ -146,6 +176,20 @@ input, select, textarea {
 .input-group input:focus,
 .input-group select:focus,
 .input-group textarea:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.input {
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: var(--radius);
+  border: 1px solid rgba(255,255,255,0.15);
+  background: var(--bg-elevated);
+  color: var(--text);
+}
+
+.input:focus {
   outline: none;
   border-color: var(--accent);
 }

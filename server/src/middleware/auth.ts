@@ -1,18 +1,25 @@
+import type { User } from "@prisma/client";
 import { Request, Response, NextFunction } from "express";
 import jwt from "jsonwebtoken";
 import { prisma } from "../lib/prisma.js";
 
 const JWT_SECRET = process.env.JWT_SECRET || "dev-secret-change-in-production";
 
+declare global {
+  namespace Express {
+    interface Request {
+      userId?: string;
+      user?: User;
+    }
+  }
+}
+
 export interface JwtPayload {
   userId: string;
   email: string;
 }
 
-export interface AuthRequest extends Request {
-  userId?: string;
-  user?: { id: string; email: string; name: string | null; isPremium: boolean };
-}
+export type AuthRequest = Request;
 
 export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
@@ -29,7 +36,7 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
       return;
     }
     req.userId = user.id;
-    req.user = { id: user.id, email: user.email, name: user.name, isPremium: user.isPremium };
+    req.user = user;
     next();
   } catch {
     res.status(401).json({ error: "Invalid or expired token" });
@@ -48,10 +55,22 @@ export async function optionalAuth(req: AuthRequest, res: Response, next: NextFu
     const user = await prisma.user.findUnique({ where: { id: payload.userId } });
     if (user) {
       req.userId = user.id;
-      req.user = { id: user.id, email: user.email, name: user.name, isPremium: user.isPremium };
+      req.user = user;
     }
   } catch {
     // ignore invalid token
+  }
+  next();
+}
+
+export async function requireAdmin(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
+  if (!req.userId || !req.user) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+  if ((req.user as User & { role: string }).role !== "admin") {
+    res.status(403).json({ error: "Admin only" });
+    return;
   }
   next();
 }

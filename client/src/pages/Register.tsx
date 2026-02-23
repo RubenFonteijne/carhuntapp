@@ -54,7 +54,8 @@ export default function Register() {
       login(user, token);
       navigate("/", { replace: true });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Registration failed");
+      const message = err instanceof Error ? err.message : "Registration failed";
+      setError(message === "registration_full" ? t("registrationFull") : message);
     } finally {
       setLoading(false);
     }

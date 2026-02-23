@@ -80,7 +80,7 @@ feedRouter.get("/", async (req: AuthRequest, res) => {
     ...withSource(followingSpots.map(toFeedItem), "following"),
     ...otherItems,
   ]
-    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    .sort((a, b) => new Date((b as unknown as { createdAt: Date }).createdAt).getTime() - new Date((a as unknown as { createdAt: Date }).createdAt).getTime())
     .slice(0, feedLimit * 3);
 
   res.json({ feed: merged });

@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faList, faGrip, faImage, faArrowLeft, faHeart } from "@fortawesome/free-solid-svg-icons";
 import { brandsApi, usersApi, spotsApi, type BrandDetail as BrandDetailType, type BrandDetailModel } from "../api/client";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const API_BASE = "";
 
@@ -194,7 +195,7 @@ export default function BrandDetail() {
     });
   }
 
-  if (loading) return <div style={{ paddingTop: "1rem" }}>Loading…</div>;
+  if (loading) return <LoadingSpinner />;
   if (!brand) return <div style={{ paddingTop: "1rem" }}>Merk niet gevonden.</div>;
 
   return (

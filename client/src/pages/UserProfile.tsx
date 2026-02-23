@@ -2,9 +2,10 @@ import { useEffect, useState } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faArrowLeft } from "@fortawesome/free-solid-svg-icons";
+import { faArrowLeft, faTrophy } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "../context/AuthContext";
 import { usersApi } from "../api/client";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const API_BASE = "";
 
@@ -13,7 +14,7 @@ type ProfileSpot = {
   photoPath: string;
   year: number | null;
   location: string | null;
-  model: { id: string; nameNl: string; nameEn: string; brand: { nameNl: string; nameEn: string; slug: string } };
+  model: { id?: string; nameNl: string; nameEn: string; brand: { nameNl: string; nameEn: string; slug: string } };
 };
 
 type BrandProgressItem = {
@@ -32,7 +33,7 @@ export default function UserProfile() {
   const { user: currentUser } = useAuth();
   const { t, i18n } = useTranslation();
   const [profile, setProfile] = useState<{
-    user: { id: string; username: string | null; name: string | null; avatarUrl: string | null };
+    user: { id: string; username: string | null; name: string | null; avatarUrl: string | null; monthlyWinsFirst?: number; monthlyWinsSecond?: number; monthlyWinsThird?: number };
     totalSpots: number;
     followerCount: number;
     followingCount: number;
@@ -56,7 +57,7 @@ export default function UserProfile() {
   const brandName = (s: ProfileSpot) => (i18n.language === "nl" ? s.model.brand.nameNl : s.model.brand.nameEn);
   const brandListName = (b: BrandProgressItem) => (i18n.language === "nl" ? b.nameNl : b.nameEn);
 
-  if (loading) return <div style={{ paddingTop: "1rem" }}>Loading…</div>;
+  if (loading) return <LoadingSpinner />;
   if (!profile) {
     return (
       <div style={{ display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", paddingTop: "2rem", textAlign: "center" }}>
@@ -81,8 +82,30 @@ export default function UserProfile() {
               {(profile.user.username || profile.user.name)?.charAt(0)?.toUpperCase() || "?"}
             </div>
           )}
-          <div style={{ minWidth: 0 }}>
+          <div style={{ minWidth: 0, flex: 1 }}>
             <p style={{ margin: 0, fontWeight: 600, fontSize: "1.05rem" }}>@{profile.user.username || profile.user.name || "—"}</p>
+            {((profile.user.monthlyWinsFirst ?? 0) > 0 || (profile.user.monthlyWinsSecond ?? 0) > 0 || (profile.user.monthlyWinsThird ?? 0) > 0) && (
+              <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "6px", flexWrap: "wrap" }}>
+                {(profile.user.monthlyWinsFirst ?? 0) > 0 && (
+                  <span title="Monthly challenge wins" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <FontAwesomeIcon icon={faTrophy} style={{ color: "#d4a017" }} />
+                    <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{profile.user.monthlyWinsFirst}</span>
+                  </span>
+                )}
+                {(profile.user.monthlyWinsSecond ?? 0) > 0 && (
+                  <span title="2nd place" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <FontAwesomeIcon icon={faTrophy} style={{ color: "#c0c0c0" }} />
+                    <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{profile.user.monthlyWinsSecond}</span>
+                  </span>
+                )}
+                {(profile.user.monthlyWinsThird ?? 0) > 0 && (
+                  <span title="3rd place" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                    <FontAwesomeIcon icon={faTrophy} style={{ color: "#cd7f32" }} />
+                    <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{profile.user.monthlyWinsThird}</span>
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
         <div style={{ display: "flex", justifyContent: "space-around", gap: "1rem", paddingTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
@@ -104,7 +127,7 @@ export default function UserProfile() {
         <Link
           to={`/${profile.user.username}/droomgarage`}
           className="btn"
-          style={{ display: "block", width: "100%", marginTop: "1rem", textAlign: "center", padding: "10px 1rem", boxSizing: "border-box", background: "#FBD06B", color: "#0F0F1A", border: "none" }}
+          style={{ display: "block", width: "100%", marginTop: "1rem", textAlign: "center", padding: "15px 1rem", boxSizing: "border-box", background: "#FBD06B", color: "#0F0F1A", border: "none" }}
         >
           {t("viewDreamGarage")}
         </Link>

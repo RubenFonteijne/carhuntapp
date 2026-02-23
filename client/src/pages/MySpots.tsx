@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "react-i18next";
-import { spotsApi, brandsApi, type BrandProgress } from "../api/client";
+import { brandsApi, type BrandProgress } from "../api/client";
+import LoadingSpinner from "../components/LoadingSpinner";
+import PullToRefresh from "../components/PullToRefresh";
 
 export default function MySpots() {
   const { t, i18n } = useTranslation();
   const [progress, setProgress] = useState<BrandProgress[]>([]);
   const [loading, setLoading] = useState(true);
-  const [resetting, setResetting] = useState(false);
 
   function fetchData() {
     setLoading(true);
@@ -17,27 +18,21 @@ export default function MySpots() {
       .finally(() => setLoading(false));
   }
 
+  async function refreshForPull() {
+    const data = await brandsApi.progress();
+    setProgress(data);
+  }
+
   useEffect(() => {
     fetchData();
   }, []);
 
   const progressBrandName = (b: BrandProgress) => (i18n.language === "nl" ? b.nameNl : b.nameEn);
 
-  async function handleResetSpots() {
-    if (!confirm(t("resetSpotsConfirm"))) return;
-    setResetting(true);
-    try {
-      await spotsApi.reset();
-      fetchData();
-    } finally {
-      setResetting(false);
-    }
-  }
-
-  if (loading) return <div style={{ paddingTop: "1rem" }}>Loading…</div>;
+  if (loading) return <LoadingSpinner />;
 
   return (
-    <>
+    <PullToRefresh onRefresh={refreshForPull}>
       <header style={{ marginBottom: "1.5rem" }}>
         <h1 style={{ margin: 0, fontSize: "1.5rem" }}>{t("mySpots")}</h1>
       </header>
@@ -60,17 +55,6 @@ export default function MySpots() {
           ))}
         </div>
       )}
-      <div style={{ marginTop: "2rem", paddingTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}
-          onClick={handleResetSpots}
-          disabled={resetting}
-        >
-          {resetting ? "…" : t("resetSpots")}
-        </button>
-      </div>
-    </>
+    </PullToRefresh>
   );
 }

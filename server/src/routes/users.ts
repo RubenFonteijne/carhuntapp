@@ -189,7 +189,7 @@ usersRouter.get("/:usernameOrId/profile", requireAuth, async (req: AuthRequest, 
     return;
   }
   const id = user.id;
-  const [totalSpots, followerCount, followingCount, featuredSpots] = await Promise.all([
+  const [totalSpots, followerCount, followingCount, featuredSpots, monthlyWins] = await Promise.all([
     prisma.spot.count({ where: { userId: id } }),
     prisma.follow.count({ where: { followingId: id } }),
     prisma.follow.count({ where: { followerId: id } }),
@@ -198,7 +198,15 @@ usersRouter.get("/:usernameOrId/profile", requireAuth, async (req: AuthRequest, 
       orderBy: { createdAt: "desc" },
       include: { model: { include: { brand: true } } },
     }),
+    prisma.challengeResult.groupBy({
+      by: ["rank"],
+      where: { userId: id },
+      _count: { rank: true },
+    }),
   ]);
+  const winsFirst = monthlyWins.find((r) => r.rank === 1)?._count?.rank ?? 0;
+  const winsSecond = monthlyWins.find((r) => r.rank === 2)?._count?.rank ?? 0;
+  const winsThird = monthlyWins.find((r) => r.rank === 3)?._count?.rank ?? 0;
   const recentSpots = await prisma.spot.findMany({
     where: { userId: id },
     orderBy: { createdAt: "desc" },
@@ -233,7 +241,15 @@ usersRouter.get("/:usernameOrId/profile", requireAuth, async (req: AuthRequest, 
     };
   });
   res.json({
-    user: { id: user.id, username: user.username, name: user.name, avatarUrl: user.avatarUrl },
+    user: {
+      id: user.id,
+      username: user.username,
+      name: user.name,
+      avatarUrl: user.avatarUrl,
+      monthlyWinsFirst: winsFirst,
+      monthlyWinsSecond: winsSecond,
+      monthlyWinsThird: winsThird,
+    },
     totalSpots,
     followerCount,
     followingCount,

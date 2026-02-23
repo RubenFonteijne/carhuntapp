@@ -49,7 +49,7 @@ spotsRouter.post(
         modelId,
         photoPath,
         year: (() => {
-          if (body.year == null || body.year === "") return null;
+          if (body.year == null) return null;
           const n = Number(body.year);
           if (Number.isNaN(n) || n <= 0) return null;
           return n;

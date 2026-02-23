@@ -21,7 +21,7 @@ profileRouter.get("/", async (req: AuthRequest, res) => {
     res.status(404).json({ error: "User not found" });
     return;
   }
-  const [totalSpots, followerCount, followingCount, featuredSpots] = await Promise.all([
+  const [totalSpots, followerCount, followingCount, featuredSpots, monthlyWins] = await Promise.all([
     prisma.spot.count({ where: { userId } }),
     prisma.follow.count({ where: { followingId: userId } }),
     prisma.follow.count({ where: { followerId: userId } }),
@@ -30,8 +30,22 @@ profileRouter.get("/", async (req: AuthRequest, res) => {
       orderBy: { createdAt: "desc" },
       include: { model: { include: { brand: true } } },
     }),
+    prisma.challengeResult.groupBy({
+      by: ["rank"],
+      where: { userId },
+      _count: { rank: true },
+    }),
   ]);
-  res.json({ user, totalSpots, followerCount, followingCount, featuredSpots });
+  const winsFirst = monthlyWins.find((r) => r.rank === 1)?._count?.rank ?? 0;
+  const winsSecond = monthlyWins.find((r) => r.rank === 2)?._count?.rank ?? 0;
+  const winsThird = monthlyWins.find((r) => r.rank === 3)?._count?.rank ?? 0;
+  res.json({
+    user: { ...user, monthlyWinsFirst: winsFirst, monthlyWinsSecond: winsSecond, monthlyWinsThird: winsThird },
+    totalSpots,
+    followerCount,
+    followingCount,
+    featuredSpots,
+  });
 });
 
 const DREAM_GARAGE_LABEL_KEYS = ["dailyDriver", "sportscar", "familyCar", "trackCar", "oldtimer", "freeChoice"] as const;
@@ -193,10 +207,10 @@ profileRouter.patch("/", async (req: AuthRequest, res) => {
     updates.username = usernameResult.value;
   }
   if (typeof body.name === "string") {
-    updates.name = body.name.trim() || null;
+    updates.name = body.name.trim() || undefined;
   }
   if (typeof body.avatarUrl === "string") {
-    updates.avatarUrl = body.avatarUrl;
+    updates.avatarUrl = body.avatarUrl || undefined;
   }
 
   if (typeof body.email === "string") {

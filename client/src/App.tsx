@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate, useParams } from "react-router-dom";
 import { AuthProvider, useAuth } from "./context/AuthContext";
 import Layout from "./components/Layout";
+import LoadingSpinner from "./components/LoadingSpinner";
 import Login from "./pages/Login";
 import Register from "./pages/Register";
 import AuthCallback from "./pages/AuthCallback";
@@ -13,10 +14,11 @@ import Friends from "./pages/Friends";
 import UserProfile from "./pages/UserProfile";
 import DreamGarage from "./pages/DreamGarage";
 import Achievements from "./pages/Achievements";
+import MonthlyChallenge from "./pages/MonthlyChallenge";
 
 function PrivateRoute({ children }: { children: React.ReactNode }) {
   const { user, loading } = useAuth();
-  if (loading) return <div className="app-shell" style={{ paddingTop: "2rem", textAlign: "center" }}>Loading…</div>;
+  if (loading) return <div className="app-shell"><LoadingSpinner /></div>;
   if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 }
@@ -65,6 +67,7 @@ function AppRoutes() {
         <Route path=":username/droomgarage" element={<DreamGarage />} />
         <Route path="profile" element={<ProfileRedirect />} />
         <Route path="friends" element={<Friends />} />
+        <Route path="challenge" element={<MonthlyChallenge />} />
         <Route path="achievements" element={<Achievements />} />
         <Route path="user/:username" element={<NavigateToProfile />} />
         <Route path=":username" element={<ProfileOrUserProfile />} />

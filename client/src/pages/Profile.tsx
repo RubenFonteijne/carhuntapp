@@ -2,11 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { faGear, faTrash } from "@fortawesome/free-solid-svg-icons";
+import { faGear, faTrash, faTrophy } from "@fortawesome/free-solid-svg-icons";
 import { Link } from "react-router-dom";
 import { useAuth } from "../context/AuthContext";
 import { profileApi, brandsApi, spotsApi, usersApi, type Spot, type BrandProgress } from "../api/client";
 import LanguageSwitcher from "../components/LanguageSwitcher";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 const API_BASE = "";
 
@@ -17,6 +18,9 @@ export default function Profile() {
   const [totalSpots, setTotalSpots] = useState(0);
   const [followerCount, setFollowerCount] = useState(0);
   const [followingCount, setFollowingCount] = useState(0);
+  const [monthlyWinsFirst, setMonthlyWinsFirst] = useState(0);
+  const [monthlyWinsSecond, setMonthlyWinsSecond] = useState(0);
+  const [monthlyWinsThird, setMonthlyWinsThird] = useState(0);
   const [loading, setLoading] = useState(true);
   const [editUsername, setEditUsername] = useState("");
   const [usernameCheck, setUsernameCheck] = useState<"idle" | "checking" | "available" | "taken" | "invalid">("idle");
@@ -28,6 +32,7 @@ export default function Profile() {
   const [profileError, setProfileError] = useState("");
   const [profileSuccess, setProfileSuccess] = useState(false);
   const [profileTab, setProfileTab] = useState<"recent" | "brands">("recent");
+  const [spotDeleteError, setSpotDeleteError] = useState("");
   const [recentSpots, setRecentSpots] = useState<Spot[]>([]);
   const [brandProgress, setBrandProgress] = useState<BrandProgress[]>([]);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -46,10 +51,13 @@ export default function Profile() {
   }, [menuOpen]);
 
   useEffect(() => {
-    profileApi.get().then(({ totalSpots: n, followerCount: fc, followingCount: fg }) => {
+    profileApi.get().then(({ totalSpots: n, followerCount: fc, followingCount: fg, user: profileUser }) => {
       setTotalSpots(n);
       setFollowerCount(fc);
       setFollowingCount(fg);
+      setMonthlyWinsFirst(profileUser.monthlyWinsFirst ?? 0);
+      setMonthlyWinsSecond(profileUser.monthlyWinsSecond ?? 0);
+      setMonthlyWinsThird(profileUser.monthlyWinsThird ?? 0);
     }).catch(() => {}).finally(() => setLoading(false));
   }, []);
 
@@ -153,7 +161,7 @@ export default function Profile() {
   }
 
   if (!user) return null;
-  if (loading) return <div style={{ paddingTop: "1rem" }}>Loading…</div>;
+  if (loading) return <LoadingSpinner />;
 
   return (
     <>
@@ -266,8 +274,30 @@ export default function Profile() {
                   {(user.username || user.name || user.email)?.charAt(0)?.toUpperCase() || "?"}
                 </div>
               )}
-              <div style={{ minWidth: 0 }}>
+              <div style={{ minWidth: 0, flex: 1 }}>
                 <p style={{ margin: 0, fontWeight: 600, fontSize: "1.05rem" }}>@{user.username || user.name || user.email || "—"}</p>
+                {(monthlyWinsFirst > 0 || monthlyWinsSecond > 0 || monthlyWinsThird > 0) && (
+                  <div style={{ display: "flex", alignItems: "center", gap: "10px", marginTop: "6px", flexWrap: "wrap" }}>
+                    {monthlyWinsFirst > 0 && (
+                      <span title="Monthly challenge wins" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <FontAwesomeIcon icon={faTrophy} style={{ color: "#d4a017" }} />
+                        <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{monthlyWinsFirst}</span>
+                      </span>
+                    )}
+                    {monthlyWinsSecond > 0 && (
+                      <span title="2nd place" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <FontAwesomeIcon icon={faTrophy} style={{ color: "#c0c0c0" }} />
+                        <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{monthlyWinsSecond}</span>
+                      </span>
+                    )}
+                    {monthlyWinsThird > 0 && (
+                      <span title="3rd place" style={{ display: "inline-flex", alignItems: "center", gap: "4px" }}>
+                        <FontAwesomeIcon icon={faTrophy} style={{ color: "#cd7f32" }} />
+                        <span style={{ fontSize: "0.85rem", fontWeight: 600 }}>{monthlyWinsThird}</span>
+                      </span>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
             <div style={{ display: "flex", justifyContent: "space-around", gap: "1rem", paddingTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.08)" }}>
@@ -289,17 +319,20 @@ export default function Profile() {
             <Link
               to={`/${user.username}/droomgarage`}
               className="btn"
-              style={{ display: "block", width: "100%", marginTop: "1rem", textAlign: "center", padding: "10px 1rem", boxSizing: "border-box", background: "#FBD06B", color: "#0F0F1A", border: "none" }}
+              style={{ display: "block", width: "100%", marginTop: "1rem", textAlign: "center", padding: "15px 1rem", boxSizing: "border-box", background: "#FBD06B", color: "#0F0F1A", border: "none" }}
             >
               {t("myDreamGarage")}
             </Link>
           )}
-          <div style={{ display: "flex", gap: "4px", marginBottom: "1rem" }}>
+          {spotDeleteError && (
+            <p style={{ color: "var(--accent)", marginTop: "1rem", marginBottom: "0.5rem", fontSize: "0.9rem" }}>{spotDeleteError}</p>
+          )}
+          <div style={{ display: "flex", gap: "4px", marginTop: "1rem", marginBottom: "1rem" }}>
             <button
               type="button"
               className="btn"
               style={{ flex: 1, padding: "10px", fontSize: "0.9rem", color: "#fff", background: profileTab === "recent" ? "var(--bg-elevated)" : "transparent", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "var(--radius)" }}
-              onClick={() => setProfileTab("recent")}
+              onClick={() => { setProfileTab("recent"); setSpotDeleteError(""); }}
             >
               {t("recentSpots")}
             </button>
@@ -307,7 +340,7 @@ export default function Profile() {
               type="button"
               className="btn"
               style={{ flex: 1, padding: "10px", fontSize: "0.9rem", color: "#fff", background: profileTab === "brands" ? "var(--bg-elevated)" : "transparent", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "var(--radius)" }}
-              onClick={() => setProfileTab("brands")}
+              onClick={() => { setProfileTab("brands"); setSpotDeleteError(""); }}
             >
               {t("perBrand")}
             </button>
@@ -333,7 +366,8 @@ export default function Profile() {
                       type="button"
                       className="btn btn-ghost"
                       aria-label={t("deleteSpot")}
-                      style={{ position: "absolute", top: 4, right: 4, padding: "6px", minWidth: 0, color: "var(--text-muted)", background: "rgba(0,0,0,0.5)", borderRadius: "50%" }}
+                      style={{ position: "absolute", top: 4, right: 4, zIndex: 2, padding: "6px", minWidth: 0, color: "var(--text-muted)", background: "rgba(0,0,0,0.5)", borderRadius: "50%", cursor: "pointer" }}
+                      onPointerDown={(e) => e.stopPropagation()}
                       onClick={async (e) => {
                         e.preventDefault();
                         e.stopPropagation();
@@ -342,7 +376,9 @@ export default function Profile() {
                           await spotsApi.delete(spot.id);
                           setRecentSpots((prev) => prev.filter((s) => s.id !== spot.id));
                           setTotalSpots((n) => Math.max(0, n - 1));
-                        } catch (_) {}
+                        } catch (err) {
+                          setSpotDeleteError(err instanceof Error ? err.message : t("deleteSpot") + " failed");
+                        }
                       }}
                     >
                       <FontAwesomeIcon icon={faTrash} style={{ fontSize: "0.875rem" }} />

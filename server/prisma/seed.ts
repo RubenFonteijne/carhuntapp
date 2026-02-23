@@ -582,6 +582,7 @@ const achievements = [
   { key: "featured_spot", nameNl: "Uitgelicht", nameEn: "Featured", descriptionNl: "Eerste uitgelichte spot gezet", descriptionEn: "Set your first featured spot", sortOrder: 9 },
   { key: "night_spotter", nameNl: "Nachtspotter", nameEn: "Night spotter", descriptionNl: "Een spot toegevoegd na 22:00", descriptionEn: "Add a spot after 10 PM", sortOrder: 10 },
   { key: "early_bird", nameNl: "Vroege vogel", nameEn: "Early bird", descriptionNl: "Een spot toegevoegd voor 08:00", descriptionEn: "Add a spot before 8 AM", sortOrder: 11 },
+  { key: "monthly_spot_winner", nameNl: "Maandelijkse spot winnaar", nameEn: "Monthly Spot Winner", descriptionNl: "De mooiste spot van de maand gewonnen", descriptionEn: "Won the monthly spot challenge", sortOrder: 12 },
 ];
 
 async function main() {
@@ -603,8 +604,6 @@ async function main() {
     }
   }
 
-  await prisma.achievement.deleteMany({ where: { key: "month_spotter" } });
-
   console.log("Seeding achievements...");
   for (let i = 0; i < achievements.length; i++) {
     const a = achievements[i];
@@ -613,6 +612,26 @@ async function main() {
       create: { ...a, sortOrder: a.sortOrder },
       update: { nameNl: a.nameNl, nameEn: a.nameEn, descriptionNl: a.descriptionNl ?? null, descriptionEn: a.descriptionEn ?? null, sortOrder: a.sortOrder },
     });
+  }
+
+  const adminEmail = process.env.ADMIN_EMAIL;
+  if (adminEmail) {
+    const updated = await prisma.user.updateMany({
+      where: { email: adminEmail.trim().toLowerCase() },
+      data: { role: "admin" },
+    });
+    if (updated.count > 0) {
+      console.log(`Set role=admin for ${updated.count} user(s) with email ${adminEmail}`);
+    }
+  }
+
+  // Set admin for user with username 'ruben'
+  const rubenAdmin = await prisma.user.updateMany({
+    where: { username: "ruben" },
+    data: { role: "admin" },
+  });
+  if (rubenAdmin.count > 0) {
+    console.log("Set role=admin for user with username ruben");
   }
 
   console.log("Seed done.");

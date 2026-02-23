@@ -42,6 +42,25 @@ npm run dev
 
 App runs on http://localhost:5173 (proxies /api and /uploads to the server).
 
+### 4. Docker (optioneel)
+
+Alles in één keer met MySQL en de app:
+
+```bash
+# Optioneel: .env in projectroot voor overschrijven van defaults
+export JWT_SECRET=$(openssl rand -base64 32)
+export MYSQL_ROOT_PASSWORD=geheim
+export MYSQL_PASSWORD=cargame
+
+docker compose up -d
+```
+
+App: http://localhost:3001 (frontend + API). Database wordt aangemaakt; schema wordt bij start met `prisma db push` toegepast.
+
+- **Seed (merken, achievements, admin-user “ruben”):** bij eerste start `RUN_SEED=1` zetten in je omgeving, of later: `docker compose exec app npx prisma db seed`
+- **Stoppen:** `docker compose down`
+- **Logs:** `docker compose logs -f app`
+
 ## Scripts
 
 | Where   | Command        | Description              |

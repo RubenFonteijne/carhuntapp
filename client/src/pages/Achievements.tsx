@@ -4,12 +4,12 @@ import { useTranslation } from "react-i18next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faTrophy, faLock, faArrowLeft } from "@fortawesome/free-solid-svg-icons";
 import { achievementsApi, type Achievement } from "../api/client";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 export default function Achievements() {
   const { t, i18n } = useTranslation();
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [loading, setLoading] = useState(true);
-  const [resetting, setResetting] = useState(false);
 
   useEffect(() => {
     achievementsApi.list().then(setAchievements).catch(() => {}).finally(() => setLoading(false));
@@ -18,18 +18,7 @@ export default function Achievements() {
   const achievementName = (a: Achievement) => (i18n.language === "nl" ? a.nameNl : a.nameEn);
   const achievementDesc = (a: Achievement) => (i18n.language === "nl" ? a.descriptionNl : a.descriptionEn) || "";
 
-  async function handleResetAchievements() {
-    if (!confirm(t("resetAchievementsConfirm"))) return;
-    setResetting(true);
-    try {
-      await achievementsApi.reset();
-      achievementsApi.list().then(setAchievements);
-    } finally {
-      setResetting(false);
-    }
-  }
-
-  if (loading) return <div style={{ paddingTop: "1rem" }}>Loading…</div>;
+  if (loading) return <LoadingSpinner />;
 
   return (
     <>
@@ -68,17 +57,6 @@ export default function Achievements() {
           ))}
         </div>
       )}
-      <div style={{ marginTop: "1.5rem", paddingTop: "1rem", borderTop: "1px solid rgba(255,255,255,0.1)" }}>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          style={{ fontSize: "0.875rem", color: "var(--text-muted)" }}
-          onClick={handleResetAchievements}
-          disabled={resetting}
-        >
-          {resetting ? "…" : t("resetAchievements")}
-        </button>
-      </div>
     </>
   );
 }

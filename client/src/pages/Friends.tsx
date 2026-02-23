@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { friendsApi, usersApi, type UserBasic } from "../api/client";
+import LoadingSpinner from "../components/LoadingSpinner";
 
 export default function Friends() {
   const { t } = useTranslation();
@@ -60,9 +61,7 @@ export default function Friends() {
       </div>
       {searchQuery.trim().length >= 2 && (
         <div style={{ marginBottom: "1.5rem" }}>
-          {searching ? (
-            <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>{t("searching")}</p>
-          ) : searchResults.length === 0 ? (
+          {!searching && searchResults.length === 0 ? (
             <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>{t("noSearchResults")}</p>
           ) : (
             <div style={{ display: "flex", flexDirection: "column", gap: "8px", minWidth: 0, width: "100%" }}>
@@ -102,7 +101,7 @@ export default function Friends() {
       )}
       <h2 style={{ fontSize: "1rem", marginBottom: "0.75rem", color: "var(--text-muted)" }}>{t("peopleYouFollow")}</h2>
       {loading ? (
-        <p style={{ color: "var(--text-muted)" }}>Loading…</p>
+        <LoadingSpinner />
       ) : friends.length === 0 ? (
         <p style={{ color: "var(--text-muted)", fontSize: "0.9rem" }}>{t("noFriendsYet")}</p>
       ) : (
@@ -123,7 +122,7 @@ export default function Friends() {
                   {(u.username || u.name)?.charAt(0)?.toUpperCase() || "?"}
                 </div>
               )}
-              <span style={{ flex: 1, fontWeight: 600, color: "#fff" }}>@{u.username || u.name || "—"}</span>
+              <span style={{ flex: 1, fontWeight: 600, color: "#fff", fontSize: "1.1rem" }}>@{u.username || u.name || "—"}</span>
             </button>
           ))}
         </div>

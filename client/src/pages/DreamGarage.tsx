@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faTimes } from "@fortawesome/free-solid-svg-icons";
 import { useAuth } from "../context/AuthContext";
+import LoadingSpinner from "../components/LoadingSpinner";
 import { profileApi, usersApi, type DreamGarageResponse, type DreamGarageSlotDto, type DreamGarageSpotDto } from "../api/client";
 
 const API_BASE = "";
@@ -82,7 +83,7 @@ export default function DreamGarage() {
   const brandName = (s: DreamGarageSpotDto) =>
     i18n.language === "nl" ? s.model.brand.nameNl : s.model.brand.nameEn;
 
-  if (loading) return <div style={{ paddingTop: "1rem" }}>Loading…</div>;
+  if (loading) return <LoadingSpinner />;
   if (!data) return <div style={{ paddingTop: "1rem" }}>Niet gevonden.</div>;
 
   const profileUsername = data.user?.username ?? username ?? "";
